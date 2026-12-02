@@ -31,6 +31,37 @@ def report(rows):
     return {key: metrics(group) for key, group in groups.items()}
 
 
+def paired_comparisons(rows, seed):
+    """Image-paired accuracy differences at exactly matched visual-token cost."""
+    groups = defaultdict(dict)
+    for row in rows:
+        group = groups[row["policy"]]
+        if row["id"] in group:
+            raise ValueError("duplicate image ID within a policy")
+        group[row["id"]] = row
+    learned = groups["learned"]
+    result = {}
+    for mode in ("fixed", "random", "coverage"):
+        baseline = groups[mode]
+        if not learned or learned.keys() != baseline.keys():
+            raise ValueError(f"incomplete image pairs for {mode}")
+        wins = losses = 0
+        for image, a in learned.items():
+            b = baseline[image]
+            if a["tokens"] != b["tokens"] or a["label"] != b["label"]:
+                raise ValueError(f"unmatched tokens or labels for image {image}")
+            wins += int(a["prediction"] == a["label"] != b["prediction"])
+            losses += int(b["prediction"] == b["label"] != a["prediction"])
+        n = len(learned)
+        # Resampling image pairs is equivalent to resampling their three outcome counts.
+        probabilities = np.array([wins, losses, n-wins-losses]) / n
+        sample = np.random.default_rng(seed).multinomial(n, probabilities, size=10000)
+        interval = np.quantile((sample[:, 0] - sample[:, 1])/n, [.025, .975])
+        result[mode] = dict(images=n, wins=wins, losses=losses, ties=n-wins-losses,
+                            accuracy_difference=(wins-losses)/n, bootstrap_95=interval.tolist())
+    return result
+
+
 def choose_threshold(validation, token_price):
     """Use validation accuracy minus cost per full-frame-equivalent visual token budget."""
     if token_price < 0:

@@ -25,6 +25,8 @@ Evaluation selects a stop threshold on validation images before scoring the offi
 
 Each run produces training logs, best and resumable head checkpoints, a validation candidate diagnostic, per-image predictions and a summary of accuracy, recovered and lost identifications, calibration, tokens and latency. Latencies cover batch-one inference from a decoded, preprocessed scene, including feature transfer and policy selection. The report gives the classifier's top species from the 200 supported classes. Use independent seeds for final comparisons. The SLURM wrapper accepts the same config through the CONFIG environment variable.
 
+CUB evaluation also records which annotated bird parts gained native resolution on the second look. For example, a bill point sampled in a 64-pixel leaf on the first glimpse and a 16-pixel leaf on the second counts as newly resolved. The audit maps visible part locations through the same center-square resize and crop as the installed aViT frame. It excludes invisible points and records visible counts before and after cropping. The per-image file `part-observations.jsonl` and grouped `part-summary.json` separate corrected identifications, lost identifications, and cases whose correctness stayed the same. The paired-comparisons.json file records wins, losses, ties and image-bootstrap intervals for the accuracy difference against each equal-budget baseline. This measures which anatomical locations received detail and how often each policy was correct. Establishing which marking caused a prediction change requires a separate intervention.
+
 ## Run the reference tokenizer
 
 From the project root with Python 3.11 or newer, run:

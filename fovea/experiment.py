@@ -7,7 +7,7 @@ from .cache import atomic_file, cache_path, digest, prepare, write_json
 from .data import cub, indexed, synthetic
 from .bird_report import save_report, top_species
 from .episode import Observer
-from .metrics import choose_threshold, report
+from .metrics import choose_threshold, paired_comparisons, report
 
 
 def main():
@@ -115,6 +115,17 @@ def main():
         atomic_file(run / "predictions.jsonl", lambda p: p.write_text(
             "".join(json.dumps(r)+"\n" for r in rows), encoding="utf8"))
         summary = report(rows)
+        write_json(run / "paired-comparisons.json", paired_comparisons(rows, seed))
+        if config["dataset"] == "cub":
+            from avit.fovea import CROP_FROM, CROP_OFF
+            from .parts import audit
+            frame = backend.model.frame
+            part_summary, part_rows = audit(rows, test, paths["data"], budget,
+                                           CROP_FROM if frame.crop else frame.scene,
+                                           CROP_OFF if frame.crop else 0, frame.scene)
+            write_json(run / "part-summary.json", part_summary)
+            atomic_file(run / "part-observations.jsonl", lambda p: p.write_text(
+                "".join(json.dumps(r)+"\n" for r in part_rows), encoding="utf8"))
         write_json(run / "summary.json", summary)
         print(json.dumps(summary, indent=2))
 
