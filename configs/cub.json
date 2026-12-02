@@ -1,0 +1,16 @@
+{
+  "dataset": "cub",
+  "data": "data/CUB_200_2011",
+  "checkpoint": "checkpoints/best.pt",
+  "stats": "checkpoints/stats_dinov3_vitb16_crop512.pt",
+  "run": "results/cub-seed42",
+  "seed": 42,
+  "grid": 16,
+  "use_species_margin": true,
+  "budget": 127,
+  "candidates": 8,
+  "epochs": 20,
+  "batch": 32,
+  "device": "auto",
+  "token_price": 0.05
+}
